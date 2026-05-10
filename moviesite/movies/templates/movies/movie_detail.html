@@ -1,0 +1,594 @@
+{% extends "movies/base.html" %}
+{% block title %}{{ movie.title }} — PyMovies{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* TRAILER HERO */
+    .trailer-hero {
+        position: relative;
+        width: calc(100% + 60px);
+        margin: -30px -30px 30px;
+        height: 50vh;
+        min-height: 320px;
+        background: #000;
+        overflow: hidden;
+    }
+
+    .trailer-hero video,
+    .trailer-hero iframe {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border: none;
+    }
+
+    .trailer-hero .trailer-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            to bottom,
+            transparent 40%,
+            rgba(20,20,20,0.8) 80%,
+            #141414 100%
+        );
+        pointer-events: none;
+    }
+
+    .trailer-hero .trailer-bottom {
+        position: absolute;
+        bottom: 24px;
+        left: 30px;
+        right: 30px;
+        z-index: 5;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .trailer-hero .trailer-title {
+        font-size: 32px;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+
+    /* POSTER HERO */
+    .poster-hero {
+        position: relative;
+        width: calc(100% + 60px);
+        margin: -30px -30px 30px;
+        height: 50vh;
+        min-height: 320px;
+        background: #000;
+        overflow: hidden;
+    }
+
+    .poster-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        filter: brightness(0.4);
+        display: block;
+    }
+
+    .poster-hero .poster-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            to bottom,
+            transparent 30%,
+            rgba(20,20,20,0.85) 75%,
+            #141414 100%
+        );
+    }
+
+    .poster-hero .poster-bottom {
+        position: absolute;
+        bottom: 24px;
+        left: 30px;
+        right: 30px;
+        z-index: 5;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .poster-hero .poster-title {
+        font-size: 32px;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+
+    /* WATCH TRAILER BUTTON */
+    .watch-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        background: rgba(229,9,20,0.9);
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.2s;
+        text-decoration: none;
+    }
+
+    .watch-btn:hover {
+        background: #e50914;
+        transform: scale(1.05);
+    }
+
+    /* FULLSCREEN MODAL */
+    .trailer-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.95);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+    }
+
+    .trailer-modal.active {
+        display: flex;
+    }
+
+    .modal-close {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        background: rgba(255,255,255,0.1);
+        border: none;
+        color: #fff;
+        font-size: 28px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+        z-index: 10;
+    }
+
+    .modal-close:hover { background: #e50914; }
+
+    .modal-video-wrap {
+        width: 90vw;
+        max-width: 1100px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+    }
+
+    .modal-video-wrap video {
+        width: 100%;
+        display: block;
+        max-height: 80vh;
+        background: #000;
+    }
+
+    .modal-video-wrap iframe {
+        width: 100%;
+        height: 56vw;
+        max-height: 80vh;
+        display: block;
+        border: none;
+    }
+
+    /* DETAIL LAYOUT */
+    .detail-wrap {
+        display: flex;
+        gap: 36px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .detail-poster img {
+        width: 200px;
+        height: 280px;
+        object-fit: cover;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        display: block;
+    }
+
+    .detail-poster-placeholder {
+        width: 200px;
+        height: 280px;
+        background: #2a2a2a;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 50px;
+        color: #444;
+    }
+
+    .detail-info { flex: 1; min-width: 260px; }
+
+    .detail-title {
+        font-size: 32px;
+        font-weight: bold;
+        color: #fff;
+        margin-bottom: 10px;
+    }
+
+    .detail-rating {
+        display: inline-block;
+        background: #2a2a2a;
+        padding: 5px 12px;
+        border-radius: 6px;
+        color: #f5c518;
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 16px;
+    }
+
+    .detail-table {
+        width: 100%;
+        max-width: 520px;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+
+    .detail-table td {
+        padding: 9px 12px;
+        font-size: 14px;
+        border-bottom: 1px solid #2a2a2a;
+    }
+
+    .detail-table td:first-child {
+        color: #888;
+        width: 120px;
+        font-weight: bold;
+    }
+
+    .detail-table td:last-child { color: #ddd; }
+
+    .detail-table a {
+        color: #e50914;
+        text-decoration: none;
+    }
+
+    .detail-table a:hover { text-decoration: underline; }
+
+    .detail-desc {
+        color: #aaa;
+        font-size: 14px;
+        line-height: 1.8;
+        max-width: 560px;
+        margin-bottom: 20px;
+        padding: 14px;
+        background: #1f1f1f;
+        border-left: 3px solid #e50914;
+        border-radius: 0 6px 6px 0;
+    }
+
+    /* STILLS */
+    .stills-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .stills-grid img {
+        width: 220px;
+        height: 130px;
+        object-fit: cover;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+    .stills-grid img:hover {
+        transform: scale(1.05);
+    }
+
+    /* STILLS LIGHTBOX */
+    .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.95);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .lightbox.active {
+        display: flex;
+    }
+
+    .lightbox img {
+        max-width: 90vw;
+        max-height: 90vh;
+        border-radius: 8px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+    }
+
+    .lightbox-close {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        background: rgba(255,255,255,0.1);
+        border: none;
+        color: #fff;
+        font-size: 28px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+
+    .lightbox-close:hover { background: #e50914; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- FULLSCREEN TRAILER MODAL -->
+{% if trailer %}
+<div class="trailer-modal" id="trailerModal">
+    <button class="modal-close" onclick="closeTrailer()">✕</button>
+    <div class="modal-video-wrap">
+        {% if trailer.video_file %}
+        <video id="modalVideo" controls autoplay
+            {% if poster %}poster="{{ poster.image.url }}"{% endif %}>
+            <source src="{{ trailer.video_file.url }}" type="video/mp4">
+        </video>
+        {% elif trailer.video_url %}
+        <iframe id="modalIframe"
+            src=""
+            data-src="{{ trailer.video_url }}?autoplay=1"
+            allow="autoplay; fullscreen"
+            allowfullscreen>
+        </iframe>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+
+<!-- TOP HERO — TRAILER AUTOPLAY MUTED OR POSTER -->
+{% if trailer and trailer.video_file %}
+<div class="trailer-hero">
+    <video autoplay muted loop playsinline
+        {% if poster %}poster="{{ poster.image.url }}"{% endif %}
+        style="width:100%; height:100%; object-fit:cover; display:block;">
+        <source src="{{ trailer.video_file.url }}" type="video/mp4">
+    </video>
+    <div class="trailer-overlay"></div>
+    <div class="trailer-bottom">
+        <div class="trailer-title">{{ movie.title }}</div>
+        <button class="watch-btn" onclick="openTrailer()">
+            ▶ Watch Trailer
+        </button>
+    </div>
+</div>
+
+{% elif trailer and trailer.video_url %}
+<div class="trailer-hero">
+    <iframe
+        src="{{ trailer.video_url }}?autoplay=1&mute=1&loop=1&controls=0"
+        allow="autoplay; fullscreen"
+        style="width:100%; height:100%; border:none; pointer-events:none;">
+    </iframe>
+    <div class="trailer-overlay"></div>
+    <div class="trailer-bottom">
+        <div class="trailer-title">{{ movie.title }}</div>
+        <button class="watch-btn" onclick="openTrailer()">
+            ▶ Watch Trailer
+        </button>
+    </div>
+</div>
+
+{% elif poster %}
+<div class="poster-hero">
+    <img src="{{ poster.image.url }}" alt="{{ movie.title }}">
+    <div class="poster-overlay"></div>
+    <div class="poster-bottom">
+        <div class="poster-title">{{ movie.title }}</div>
+    </div>
+</div>
+{% endif %}
+
+
+<!-- MOVIE INFO -->
+<div class="detail-wrap">
+
+    <div class="detail-poster">
+        {% if poster %}
+            <img src="{{ poster.image.url }}" alt="{{ movie.title }}">
+        {% else %}
+            <div class="detail-poster-placeholder">🎬</div>
+        {% endif %}
+    </div>
+
+    <div class="detail-info">
+
+        <div class="detail-title">{{ movie.title }}</div>
+
+        {% if movie.rating %}
+        <div class="detail-rating">⭐ {{ movie.rating }} / 10</div>
+        {% endif %}
+
+        {% if movie.description %}
+        <div class="detail-desc">{{ movie.description }}</div>
+        {% endif %}
+
+        <table class="detail-table">
+            {% if movie.release_year %}
+            <tr><td>Year</td><td>{{ movie.release_year }}</td></tr>
+            {% endif %}
+            {% if movie.genre %}
+            <tr><td>Genre</td><td>{{ movie.genre }}</td></tr>
+            {% endif %}
+            {% if movie.language %}
+            <tr><td>Language</td><td>{{ movie.language }}</td></tr>
+            {% endif %}
+            {% if movie.country %}
+            <tr><td>Country</td><td>{{ movie.country }}</td></tr>
+            {% endif %}
+            {% if movie.producer %}
+            <tr><td>Producer</td><td>{{ movie.producer }}</td></tr>
+            {% endif %}
+            {% if movie.budget %}
+            <tr><td>Budget</td><td>{{ movie.budget }}</td></tr>
+            {% endif %}
+            {% if movie.box_office %}
+            <tr><td>Box Office</td><td>{{ movie.box_office }}</td></tr>
+            {% endif %}
+            {% if movie.awards %}
+            <tr><td>Awards</td><td>{{ movie.awards }}</td></tr>
+            {% endif %}
+            {% for member in crew %}
+            <tr>
+                <td>{{ member.get_role_display }}</td>
+                <td>
+                    <a href="{% url 'person_detail' member.person.id movie.id %}">
+                        {{ member.person.name }}
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <a href="/home/" class="btn-outline">← Back to Movies</a>
+
+    </div>
+</div>
+
+
+<!-- CAST -->
+{% if cast %}
+<div style="margin-top:40px; border-top:1px solid #2a2a2a; padding-top:30px;">
+    <div class="section-title">🎭 Cast</div>
+    <div class="movie-row" style="margin-top:12px;">
+        {% for member in cast %}
+        <a href="{% url 'person_detail' member.person.id movie.id %}" class="movie-card">
+            {% if member.person.photo %}
+                <img src="{{ member.person.photo.url }}"
+                    alt="{{ member.person.name }}" loading="lazy">
+            {% else %}
+                <div style="width:140px; height:200px; background:#2a2a2a;
+                    border-radius:8px; display:flex; align-items:center;
+                    justify-content:center; font-size:40px;">👤</div>
+            {% endif %}
+            <p>{{ member.person.name }}</p>
+            {% if member.character %}
+            <p style="color:#666; font-size:11px; text-align:center;">
+                as {{ member.character }}
+            </p>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+
+<!-- STILLS & SCREENSHOTS -->
+{% if stills %}
+<div style="margin-top:40px; border-top:1px solid #2a2a2a; padding-top:30px;">
+    <div class="section-title">📸 Movie Stills</div>
+    <div class="stills-grid">
+        {% for still in stills %}
+            {% if still.image %}
+            <img src="{{ still.image.url }}"
+                 alt="{{ movie.title }} still"
+                 onclick="openLightbox('{{ still.image.url }}')">
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+
+<!-- LIGHTBOX FOR STILLS -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <img id="lightboxImg" src="" alt="Still">
+</div>
+
+
+<script>
+    // ── TRAILER ──
+    function openTrailer() {
+        const modal = document.getElementById('trailerModal');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        const iframe = document.getElementById('modalIframe');
+        if (iframe) {
+            iframe.src = iframe.getAttribute('data-src');
+        }
+
+        const video = document.getElementById('modalVideo');
+        if (video) {
+            video.play();
+        }
+    }
+
+    function closeTrailer() {
+        const modal = document.getElementById('trailerModal');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+
+        const iframe = document.getElementById('modalIframe');
+        if (iframe) {
+            iframe.src = '';
+        }
+
+        const video = document.getElementById('modalVideo');
+        if (video) {
+            video.pause();
+        }
+    }
+
+    document.getElementById('trailerModal') &&
+    document.getElementById('trailerModal').addEventListener('click', function(e) {
+        if (e.target === this) closeTrailer();
+    });
+
+    // ── LIGHTBOX FOR STILLS ──
+    function openLightbox(url) {
+        const lb = document.getElementById('lightbox');
+        document.getElementById('lightboxImg').src = url;
+        lb.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeTrailer();
+            closeLightbox();
+        }
+    });
+</script>
+
+{% endblock %}

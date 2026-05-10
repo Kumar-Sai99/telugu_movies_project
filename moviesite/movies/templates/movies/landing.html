@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyMovies</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #141414;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 72px;
+            font-weight: bold;
+            color: #fff;
+            letter-spacing: 4px;
+        }
+
+        .logo span { color: #e50914; }
+
+        .tagline {
+            color: #666;
+            font-size: 14px;
+            letter-spacing: 3px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .bar-wrap {
+            margin-top: 30px;
+            width: 200px;
+            height: 3px;
+            background: #2a2a2a;
+            border-radius: 2px;
+            margin-left: auto;
+            margin-right: auto;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0;
+            background: #e50914;
+            border-radius: 2px;
+            animation: fill 2s ease forwards;
+        }
+
+        @keyframes fill { to { width: 100%; } }
+    </style>
+</head>
+<body>
+
+<div class="center">
+    <div class="logo"><span>Py</span>Movies</div>
+    <div class="tagline">Telugu Cinema</div>
+    <div class="bar-wrap">
+        <div class="bar-fill"></div>
+    </div>
+</div>
+
+<script>
+    setTimeout(() => {
+        window.location.href = "{% url 'movie_list' %}";
+    }, 2500);
+</script>
+
+</body>
+</html>

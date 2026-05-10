@@ -1,0 +1,216 @@
+{% extends "movies/base.html" %}
+
+{% block title %}{{ person.name }} — PyMovies{% endblock %}
+
+{% block extra_head %}
+<style>
+    .person-wrap {
+        display: flex;
+        gap: 36px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .person-photo img {
+        width: 220px;
+        height: 300px;
+        object-fit: cover;
+        object-position: center top;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        display: block;
+    }
+
+    .person-photo-placeholder {
+        width: 220px;
+        height: 300px;
+        background: #2a2a2a;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 50px;
+        color: #444;
+    }
+
+    .person-info { flex: 1; min-width: 260px; }
+
+    .person-name {
+        font-size: 32px;
+        font-weight: bold;
+        color: #fff;
+        margin-bottom: 6px;
+    }
+
+    .person-role {
+        display: inline-block;
+        background: #e50914;
+        color: #fff;
+        padding: 3px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 16px;
+    }
+
+    .person-table {
+        width: 100%;
+        max-width: 480px;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+
+    .person-table td {
+        padding: 9px 12px;
+        font-size: 14px;
+        border-bottom: 1px solid #2a2a2a;
+    }
+
+    .person-table td:first-child {
+        color: #888;
+        width: 130px;
+        font-weight: bold;
+    }
+
+    .person-table td:last-child { color: #ddd; }
+
+    .person-bio {
+        color: #aaa;
+        font-size: 14px;
+        line-height: 1.8;
+        max-width: 540px;
+        padding: 14px;
+        background: #1f1f1f;
+        border-left: 3px solid #e50914;
+        border-radius: 0 6px 6px 0;
+        margin-bottom: 20px;
+    }
+
+    .person-movies {
+        margin-top: 40px;
+        border-top: 1px solid #2a2a2a;
+        padding-top: 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- PERSON INFO -->
+<div class="person-wrap">
+
+    <!-- PHOTO -->
+    <div class="person-photo">
+        {% if person.photo %}
+            <img src="{{ person.photo.url }}" alt="{{ person.name }}">
+        {% else %}
+            <div class="person-photo-placeholder">👤</div>
+        {% endif %}
+    </div>
+
+    <!-- INFO -->
+    <div class="person-info">
+
+        <div class="person-name">{{ person.name }}</div>
+
+        {% if person.role %}
+            <div class="person-role">{{ person.role }}</div>
+        {% endif %}
+
+        {% if person.mini_bio %}
+        <div class="person-bio">{{ person.mini_bio }}</div>
+        {% endif %}
+
+        <table class="person-table">
+            {% if person.alternative_names %}
+            <tr><td>Also Known As</td><td>{{ person.alternative_names }}</td></tr>
+            {% endif %}
+            {% if person.born %}
+            <tr><td>Born</td><td>{{ person.born }}</td></tr>
+            {% endif %}
+            {% if person.height %}
+            <tr><td>Height</td><td>{{ person.height }}</td></tr>
+            {% endif %}
+            {% if person.parent %}
+            <tr><td>Parent</td><td>{{ person.parent }}</td></tr>
+            {% endif %}
+            {% if person.awards %}
+            <tr><td>Awards</td><td>{{ person.awards }}</td></tr>
+            {% endif %}
+        </table>
+
+    </div>
+</div>
+
+
+<!-- MOVIES SECTION -->
+{% if acted_movies or directed_movies or written_movies %}
+<div class="person-movies">
+
+    {% if acted_movies %}
+    <div class="section-title">🎭 Movies as Actor</div>
+    <div class="movie-row" style="margin-top:12px; margin-bottom:30px;">
+        {% for movie in acted_movies %}
+        <a href="{% url 'movie_detail' movie.id %}" class="movie-card">
+            {% if movie.get_poster %}
+                <img src="{{ movie.get_poster }}" alt="{{ movie.title }}" loading="lazy">
+            {% else %}
+                <div style="width:140px; height:200px; background:#2a2a2a;
+                    border-radius:8px; display:flex; align-items:center;
+                    justify-content:center; font-size:30px;">🎬</div>
+            {% endif %}
+            <p>{{ movie.title }}</p>
+            <p style="color:#666; font-size:11px; text-align:center;">{{ movie.release_year }}</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if directed_movies %}
+    <div class="section-title">🎬 Movies as Director</div>
+    <div class="movie-row" style="margin-top:12px; margin-bottom:30px;">
+        {% for movie in directed_movies %}
+        <a href="{% url 'movie_detail' movie.id %}" class="movie-card">
+            {% if movie.get_poster %}
+                <img src="{{ movie.get_poster }}" alt="{{ movie.title }}" loading="lazy">
+            {% else %}
+                <div style="width:140px; height:200px; background:#2a2a2a;
+                    border-radius:8px; display:flex; align-items:center;
+                    justify-content:center; font-size:30px;">🎬</div>
+            {% endif %}
+            <p>{{ movie.title }}</p>
+            <p style="color:#666; font-size:11px; text-align:center;">{{ movie.release_year }}</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if written_movies %}
+    <div class="section-title">✍️ Movies as Writer</div>
+    <div class="movie-row" style="margin-top:12px; margin-bottom:30px;">
+        {% for movie in written_movies %}
+        <a href="{% url 'movie_detail' movie.id %}" class="movie-card">
+            {% if movie.get_poster %}
+                <img src="{{ movie.get_poster }}" alt="{{ movie.title }}" loading="lazy">
+            {% else %}
+                <div style="width:140px; height:200px; background:#2a2a2a;
+                    border-radius:8px; display:flex; align-items:center;
+                    justify-content:center; font-size:30px;">🎬</div>
+            {% endif %}
+            <p>{{ movie.title }}</p>
+            <p style="color:#666; font-size:11px; text-align:center;">{{ movie.release_year }}</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+{% endif %}
+
+<!-- BACK BUTTON -->
+<a href="{% url 'movie_detail' movie_id %}" class="btn-outline"
+    style="margin-top:20px; display:inline-block;">← Back to Movie</a>
+
+{% endblock %}
